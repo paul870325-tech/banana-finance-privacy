@@ -5,7 +5,7 @@ title: 香蕉記帳 隱私權政策
 
 # 香蕉記帳 隱私權政策
 
-**最後更新日期：2026-09-08**
+**最後更新日期：2026-09-13**
 **生效日期：2026-05-18**
 
 感謝您使用「香蕉記帳」（以下簡稱「本 App」）。我們非常重視您的隱私，本政策將清楚說明本 App 如何處理您的資料。
@@ -105,7 +105,7 @@ AdMob 為 Google 提供之廣告聯播網，上述三種格式皆由同一 SDK �
 | **expiryTime**（訂閱有效期至） | Google Play Developer API | 判斷 isPremium 狀態、UI 顯示「訂閱有效至 YYYY/MM/DD」 | 同上 + 裝置本機 SQLite `entitlements` 表（離線可用） |
 | **subscriptionState**（ACTIVE / IN_GRACE_PERIOD / CANCELED 等） | Google Play Developer API | 區分「期內取消」與「已過期」以正確 gate Premium 權益 | 同上 |
 | **autoRenewing**（是否自動續訂） | Google Play Developer API | UI 顯示「自動續訂中 / 已關閉自動續訂」 | 同上 |
-| **productId**（訂閱方案 ID：`premium_monthly` / `premium_yearly`） | Google Play Developer API（以伺服器回傳值為準，不採信 client） | 顯示目前方案 / 深連到 Play Store 管理頁 | 同上 |
+| **productId**（訂閱方案 ID：`premium_monthly_v2` / `premium_yearly_v2`；舊版 App 所販售的 `premium_monthly` / `premium_yearly` 對其訂閱者仍持續使用，不論訂閱日期） | Google Play Developer API（以伺服器回傳值為準，不採信 client） | 顯示目前方案 / 深連到 Play Store 管理頁 | 同上 |
 | **tier**（權益等級：`free` / `subscriber`） | 本服務 Cloud Functions 依驗證結果推得 | 判定是否給予 Premium 權益 | 同上 |
 | **validatedAt**（最後一次驗證時間） | 本服務 Cloud Functions | 判斷憑證是否需要重新驗證、稽核 | 同上 |
 | **revoked**（權益是否已撤銷）／**inTrial**（是否在試用期）／**queuedProductId**（已排入下期的方案 ID） | 本服務 Cloud Functions 依 Google Play Developer API 回傳值推得 | 正確 gate Premium 權益、顯示試用與方案變更狀態 | 同上 |
@@ -116,7 +116,7 @@ AdMob 為 Google 提供之廣告聯播網，上述三種格式皆由同一 SDK �
 2. 訂閱驗證 callable 透過 §2.4 已述的 **Firebase Anonymous Auth + App Check** 識別請求來源；匿名 UID 不對應您的 Google 帳號或姓名。
 2-1. **跨裝置還原時的匿名 UID 關聯**：同一張購買憑證只能對應一個匿名 UID。當您換機或重灌後以同一個 Google Play 帳號還原訂閱，本服務會把該憑證改綁到新的匿名 UID，並在**舊的匿名 UID 紀錄**上標記已撤銷、撤銷原因、撤銷時間，以及**接手的新匿名 UID**（欄位 `revokedInFavorOf`），以利退款與爭議處理時追溯。這代表同一位使用者先後使用過的多個匿名 UID 之間會留下關聯紀錄；這些 UID 皆為系統自動產生，**仍不包含也無法回推姓名、Email 或 Google 帳號**。您可依 §5.3 申請刪除。
 3. 訂閱權益會以單列 cache 儲存於裝置本機 SQLite `entitlements` 表，使本 App 在離線時仍能正確判定您是否為 Premium 使用者。
-4. **試用與自動扣款揭露**：月訂閱方案（`premium_monthly`）首次訂閱者享 **7 天免費試用**；試用期間若您未於 Google Play Store 取消，將於試用結束時依您 Play Store 綁定的付款方式**自動扣款續訂為月訂閱**，並於之後每月自動續訂直至取消。年訂閱方案（`premium_yearly`）無試用期。完整自動續訂、價格調整與取消條款請參閱本 App「設定 → 服務條款」§5。
+4. **試用與自動扣款揭露**：月訂閱方案（`premium_monthly_v2`；舊版 `premium_monthly` 同）首次訂閱者享 **7 天免費試用**；試用期間若您未於 Google Play Store 取消，將於試用結束時依您 Play Store 綁定的付款方式**自動扣款續訂為月訂閱**，並於之後每月自動續訂直至取消。年訂閱方案（`premium_yearly_v2`；舊版 `premium_yearly` 同）無試用期。完整自動續訂、價格調整與取消條款請參閱本 App「設定 → 服務條款」§5。
 5. 您隨時可於 **Google Play Store → 我的訂閱**取消、暫停或變更方案；取消後仍可使用至本期結束日。若於 7 天試用期內取消，將不會被收取任何費用。
 6. 您解除安裝本 App 不會自動取消訂閱，請務必於 Play Store 端取消。
 7. 若您換機或重灌本 App，登入同一個 Google Play 帳號後，本 App 啟動時會背景自動向 Play Store 詢問您的有效訂閱並還原權益；您也可在「設定 → 升級訂閱 → 恢復購買」手動觸發。
@@ -174,8 +174,8 @@ Google Play Billing 與訂閱資料處理受 [Google Play 服務條款](https://
 兩者使用**完全相同**的後端流程，請特別注意以下說明：
 
 1. 您拍攝或選取的圖片會以 **HTTPS 加密**傳輸至本服務的 Firebase Cloud Functions（Google Cloud，asia-east1 區域）。**拍照記帳**另會一併傳送您在本 App 的**收支分類名稱清單**（含您自訂的分類名稱），供 AI 從清單中挑選一個建議分類；此清單不含金額、備註或任何交易內容，且股票對帳單辨識不會傳送
-2. Cloud Functions 將圖片轉送至 Google **Generative Language API（Gemini 2.5 Flash-Lite / Flash 模型）** 進行 OCR 辨識
-3. 圖片**不會被本服務儲存**（傳輸完成即刻丟棄，僅暫存於記憶體中處理）。股票對帳單的「多筆辨識」模式下，辨識結果會連同各筆交易的**加密憑證**一併回傳；憑證在 App 端僅於該次挑選操作期間暫存於記憶體（離開畫面即消失、不會寫入裝置儲存空間）。當您選擇解鎖其中幾筆時，App 會把對應憑證傳回本服務解密後回傳，圖片與交易內容同樣即傳即丟、不儲存（本服務僅另行保存 §2.4 所述的免費解鎖序號與次數計數）
+2. Cloud Functions 將圖片轉送至 Google **Generative Language API（Gemini 系列模型，例如 Gemini Flash-Lite / Flash；實際使用的模型版本會隨 Google 的模型更新而調整，資料處理規範依第 5 點所連結之 Google 條款為準）** 進行 OCR 辨識
+3. 圖片**不會被本服務儲存**（傳輸完成即刻丟棄，僅暫存於記憶體中處理）。「多筆辨識」模式下（股票對帳單上有多筆交易，或一張圖上有多張發票／收據，例如發票 APP 的清單截圖），辨識結果會連同各筆交易的**加密憑證**一併回傳；憑證在 App 端僅於該次挑選操作期間暫存於記憶體（離開畫面即消失、不會寫入裝置儲存空間）。當您選擇解鎖其中幾筆時，App 會把對應憑證傳回本服務解密後回傳，圖片與交易內容同樣即傳即丟、不儲存（本服務僅另行保存 §2.4 所述的免費解鎖序號與次數計數）
 4. 為防止濫用，我們會以 **匿名 UID** 記錄每月呼叫次數（不包含圖片內容、不可關聯到個人身分；資料以 Firestore 保存於 asia-east1）
 5. Google 對 Gemini API 的資料處理規範請參見 [Google AI Studio 服務條款](https://ai.google.dev/terms)
 6. 第一次使用時 APP 會顯示同意對話框；您**未同意前不會傳送任何圖片**
@@ -189,7 +189,7 @@ Google Play Billing 與訂閱資料處理受 [Google Play 服務條款](https://
 | **Firebase Anonymous Auth** | 匿名 UID（一串隨機字串，不含個資；首次啟動產生） | 識別請求來源以執行 §2.3 的每月呼叫次數限額；UID 不對應您的 Google 帳號或姓名 | Google 伺服器 |
 | **Firebase App Check（Play Integrity）** | 由 Google Play 服務簽發的裝置完整性 token、APP 套件名稱（`com.personal.expense_tracker`）、APP 簽章雜湊 | 防止本 App 的 Cloud Function 端點被機器人 / 假 APP 濫用，確保只有來自正式 APP 的請求得到回應 | Google 伺服器 |
 | **Firebase Cloud Functions** | §2.3 所述的圖片內容、拍照記帳一併送出的收支分類名稱清單，以及多筆辨識解鎖時由 App 送回的加密憑證（皆即傳即丟、不儲存） | 將圖片與分類名稱清單轉送 Gemini API 並回傳 OCR 結果；解鎖時於伺服器端解密憑證並回傳該筆交易內容 | asia-east1 區域 |
-| **Firebase Firestore** | 匿名 UID + 計數所屬月份 + 當月呼叫次數計數 + 方案別（免費／Premium 訂閱）+ 多筆辨識的「免費解鎖」序號與到期時間（隨機字串，24 小時內有效，不含辨識內容） | 執行每月呼叫次數限額與多筆辨識的免費解鎖額度。**保留期限：自最後一次使用起最多保留約 13 個月**，逾期由排程作業自動刪除。 | asia-east1 區域 |
+| **Firebase Firestore** | 匿名 UID + 計數所屬月份 + 當月呼叫次數計數 + 方案別（免費／試用／Premium 訂閱）+ 多筆辨識的「免費解鎖」序號與到期時間（隨機字串，24 小時內有效，不含辨識內容） | 執行每月呼叫次數限額與多筆辨識的免費解鎖額度。**保留期限：自最後一次使用起最多保留約 13 個月**，逾期由排程作業自動刪除。 | asia-east1 區域 |
 
 Firebase 服務受 [Google 隱私權政策](https://policies.google.com/privacy) 與 [Firebase 隱私條款](https://firebase.google.com/support/privacy) 規範。若您未使用拍照辨識功能（包含 §2.3 拍照記帳與股票對帳單），上述網路請求**仍會以 Anonymous Auth + App Check 建立連線**以維持下次使用就緒；但**不會送出任何圖片**。
 
@@ -274,7 +274,7 @@ Firebase 服務受 [Google 隱私權政策](https://policies.google.com/privacy)
 
 | 資料 | 路徑 | 用途 | 保留期限 |
 |------|------|------|---------|
-| 每月呼叫次數計數 | `quotas/{anonUid}` | 拍照辨識每月呼叫上限管控，防止濫用（內容為匿名 UID、計數所屬月份、當月已呼叫次數、方案別，以及股票多筆辨識的「免費解鎖」序號與到期時間——隨機字串、24 小時內有效，**不含圖片或辨識內容**） | **自最後一次使用起最多約 13 個月**，逾期由排程作業自動刪除 |
+| 每月呼叫次數計數 | `quotas/{anonUid}` | 拍照辨識每月呼叫上限管控，防止濫用（內容為匿名 UID、計數所屬月份、當月已呼叫次數、方案別，以及多筆辨識（股票對帳單與發票／收據皆同）的「免費解鎖」序號與到期時間——隨機字串、24 小時內有效，**不含圖片或辨識內容**） | **自最後一次使用起最多約 13 個月**，逾期由排程作業自動刪除 |
 | 訂閱憑證 | `subscriptions/{anonUid}` | 驗證 Premium 訂閱狀態、防止單一購買憑證跨多帳號共用、處理退款 | 訂閱結束後仍保留作為退款與爭議處理依據（無固定刪除期限）；您可隨時依 §5.3 申請刪除 |
 | 配額退還失敗紀錄 | `quota_refund_failures/{自動 ID}` | 拍照辨識失敗時要退還已預扣的次數，若當下退還失敗則寫入此處待自動重試（內容為匿名 UID、日期、辨識類型、方案別與錯誤訊息摘要，**不含圖片或辨識內容**） | **最多 90 天**，逾期由排程作業自動刪除；退還成功即立即刪除 |
 | 訂閱狀態稽核紀錄 | `subscription_audit/{日期}` | 每日比對本服務保存的訂閱狀態是否仍與 Google Play 一致，以便及早發現退款／撤銷後未同步的情形（內容為當日統計數字，以及少量作為人工比對用的**匿名 UID 前 8 碼片段**與原因代碼；當日檢查整體執行失敗時另記一筆失敗紀錄，含日期與錯誤訊息摘要。皆**不含購買憑證、訂單編號或方案名稱**） | **最多 180 天**，逾期由排程作業自動刪除 |
